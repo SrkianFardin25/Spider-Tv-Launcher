@@ -71,6 +71,24 @@
     <string name="spider_prefs_wallpaper_photo">Photo</string>
     <string name="spider_prefs_wallpaper_video">Video</string>
     <string name="spider_prefs_wallpaper_copying">Copying…</string>
+    <string name="spider_prefs_section_screensaver">Screensaver</string>
+    <string name="spider_prefs_screensaver">In-app screensaver</string>
+    <string name="spider_prefs_screensaver_delay">Start after</string>
+    <string name="spider_prefs_screensaver_delay_30s">30 seconds</string>
+    <string name="spider_prefs_screensaver_delay_1m">1 minute</string>
+    <string name="spider_prefs_screensaver_delay_2m">2 minutes</string>
+    <string name="spider_prefs_screensaver_delay_5m">5 minutes</string>
+    <string name="spider_prefs_screensaver_delay_10m">10 minutes</string>
+    <string name="spider_prefs_screensaver_mode">Style</string>
+    <string name="spider_prefs_screensaver_mode_night">Night glow</string>
+    <string name="spider_prefs_screensaver_mode_wallpaper">Wallpaper + clock</string>
+    <string name="spider_prefs_screensaver_mode_flip">Flip clock</string>
+    <string name="spider_prefs_screensaver_size">Clock size</string>
+    <string name="spider_prefs_screensaver_size_normal">Normal</string>
+    <string name="spider_prefs_screensaver_size_large">Large</string>
+    <string name="spider_prefs_screensaver_date">Show date on screensaver</string>
+    <string name="spider_prefs_screensaver_preview">Preview screensaver</string>
+    <string name="spider_prefs_screensaver_preview_note">Starts immediately on Home</string>
     <string name="spider_prefs_on">On</string>
     <string name="spider_prefs_off">Off</string>
 

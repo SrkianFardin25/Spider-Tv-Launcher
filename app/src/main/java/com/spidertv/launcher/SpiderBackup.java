@@ -50,7 +50,8 @@ final class SpiderBackup {
     /** Settings keys a backup carries, all on/off switches except {@link SpiderUserSettings#CLOCK_FORMAT}. */
     static final List<String> FLAG_KEYS = Collections.unmodifiableList(java.util.Arrays.asList(
             SpiderUserSettings.SHOW_CLOCK, SpiderUserSettings.SHOW_DATE, SpiderUserSettings.SHOW_GREETING,
-            SpiderUserSettings.PHONE_APPS, SpiderUserSettings.ANIMATIONS, SpiderUserSettings.REDUCED_MOTION));
+            SpiderUserSettings.PHONE_APPS, SpiderUserSettings.ANIMATIONS, SpiderUserSettings.REDUCED_MOTION,
+            SpiderUserSettings.SCREENSAVER_ENABLED, SpiderUserSettings.SCREENSAVER_SHOW_DATE));
 
     /** Plausible Android package name: letters, digits, underscores and dots. */
     private static final Pattern PACKAGE = Pattern.compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)*");
@@ -178,6 +179,21 @@ final class SpiderBackup {
             if (clock instanceof Integer && validClock((Integer) clock)) {
                 out.settings.put(SpiderUserSettings.CLOCK_FORMAT, clock);
             }
+            final Object delay = settings.opt(SpiderUserSettings.SCREENSAVER_DELAY_MS);
+            if (delay instanceof Number) {
+                final long ms = ((Number) delay).longValue();
+                if (ms == SpiderScreensaverRules.normalizeDelayMs(ms)) {
+                    out.settings.put(SpiderUserSettings.SCREENSAVER_DELAY_MS, ms);
+                }
+            }
+            final Object mode = settings.opt(SpiderUserSettings.SCREENSAVER_MODE);
+            if (mode instanceof Integer && validMode((Integer) mode)) {
+                out.settings.put(SpiderUserSettings.SCREENSAVER_MODE, mode);
+            }
+            final Object size = settings.opt(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE);
+            if (size instanceof Integer && validClockSize((Integer) size)) {
+                out.settings.put(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE, size);
+            }
         }
         final JSONObject apps = root.optJSONObject("apps");
         if (apps != null) {
@@ -216,6 +232,14 @@ final class SpiderBackup {
         return v >= SpiderUserSettings.CLOCK_SYSTEM && v <= SpiderUserSettings.CLOCK_24H;
     }
 
+    private static boolean validMode(int v) {
+        return v >= SpiderScreensaverRules.MODE_NIGHT && v < SpiderScreensaverRules.MODE_COUNT;
+    }
+
+    private static boolean validClockSize(int v) {
+        return v >= SpiderScreensaverRules.SIZE_NORMAL && v < SpiderScreensaverRules.SIZE_COUNT;
+    }
+
     /** Only known keys with the right value type. */
     private static Map<String, Object> clean(Map<String, Object> in) {
         final Map<String, Object> out = new LinkedHashMap<>();
@@ -225,6 +249,21 @@ final class SpiderBackup {
         }
         final Object clock = in.get(SpiderUserSettings.CLOCK_FORMAT);
         if (clock instanceof Integer && validClock((Integer) clock)) out.put(SpiderUserSettings.CLOCK_FORMAT, clock);
+        final Object delay = in.get(SpiderUserSettings.SCREENSAVER_DELAY_MS);
+        if (delay instanceof Number) {
+            final long ms = ((Number) delay).longValue();
+            if (ms == SpiderScreensaverRules.normalizeDelayMs(ms)) {
+                out.put(SpiderUserSettings.SCREENSAVER_DELAY_MS, ms);
+            }
+        }
+        final Object mode = in.get(SpiderUserSettings.SCREENSAVER_MODE);
+        if (mode instanceof Integer && validMode((Integer) mode)) {
+            out.put(SpiderUserSettings.SCREENSAVER_MODE, mode);
+        }
+        final Object size = in.get(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE);
+        if (size instanceof Integer && validClockSize((Integer) size)) {
+            out.put(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE, size);
+        }
         return out;
     }
 

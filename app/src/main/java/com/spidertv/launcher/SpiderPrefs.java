@@ -49,6 +49,11 @@ final class SpiderPrefs {
     final boolean showGreeting;
     final boolean phoneApps;
     final int clockFormat;
+    final boolean screensaverEnabled;
+    final long screensaverDelayMs;
+    final int screensaverMode;
+    final int screensaverClockSize;
+    final boolean screensaverShowDate;
     /** Hidden from the row on the Manage apps screen (on top of hiddenPackages). */
     final List<String> userHidden;
     /** Row order set on the Manage apps screen; empty for the built-in order. */
@@ -57,6 +62,11 @@ final class SpiderPrefs {
     private SpiderPrefs(Knobs k) {
         appOrder = Collections.unmodifiableList(k.appOrder);
         userHidden = Collections.unmodifiableList(k.userHidden);
+        screensaverShowDate = k.screensaverShowDate;
+        screensaverClockSize = k.screensaverClockSize;
+        screensaverMode = k.screensaverMode;
+        screensaverDelayMs = k.screensaverDelayMs;
+        screensaverEnabled = k.screensaverEnabled;
         clockFormat = k.clockFormat;
         phoneApps = k.phoneApps;
         showGreeting = k.showGreeting;
@@ -97,6 +107,10 @@ final class SpiderPrefs {
         int[] settingsKeys;
         boolean showClock = true, showDate = true, showGreeting = true, phoneApps = true;
         int clockFormat = SpiderUserSettings.CLOCK_SYSTEM;
+        boolean screensaverEnabled = true, screensaverShowDate = true;
+        long screensaverDelayMs = SpiderScreensaverRules.DEFAULT_DELAY_MS;
+        int screensaverMode = SpiderScreensaverRules.MODE_NIGHT;
+        int screensaverClockSize = SpiderScreensaverRules.SIZE_NORMAL;
         List<String> userHidden = new ArrayList<>(), appOrder = new ArrayList<>();
 
         static Knobs defaults(android.content.res.Resources res) {
@@ -137,6 +151,11 @@ final class SpiderPrefs {
             showGreeting = user.flag(SpiderUserSettings.SHOW_GREETING, true);
             phoneApps = user.flag(SpiderUserSettings.PHONE_APPS, true);
             clockFormat = user.clockFormat();
+            screensaverEnabled = user.flag(SpiderUserSettings.SCREENSAVER_ENABLED, true);
+            screensaverDelayMs = user.screensaverDelayMs();
+            screensaverMode = user.screensaverMode();
+            screensaverClockSize = user.screensaverClockSize();
+            screensaverShowDate = user.flag(SpiderUserSettings.SCREENSAVER_SHOW_DATE, true);
             motion = user.flag(SpiderUserSettings.ANIMATIONS, motion);
             gentle = user.flag(SpiderUserSettings.REDUCED_MOTION, gentle);
             userHidden = SpiderAppOrder.split(user.text(SpiderUserSettings.HIDDEN_APPS));

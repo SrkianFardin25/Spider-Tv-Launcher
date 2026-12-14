@@ -44,6 +44,7 @@ public class SpiderHomeActivity extends android.app.Activity {
     private static final long TICK_MS = 60_000L;
     /** A second Home press within this many ms of the first opens recents. */
     static final long HOME_TWICE_MS = 1200;
+    static final String EXTRA_PREVIEW_SCREENSAVER = "com.spidertv.launcher.PREVIEW_SCREENSAVER";
     private static final String CHANNEL_MIME = "vnd.android.cursor.item/channel";
     private static final String PAIR_REMOTE_ACTION = "com.google.android.intent.action.CONNECT_INPUT";
     private static final String MI_SETTINGS_PKG = "com.xiaomi.mitv.settings";
@@ -73,6 +74,11 @@ public class SpiderHomeActivity extends android.app.Activity {
     private SpiderHomeController home;
     /** Custom wallpaper behind everything; hidden when the default backdrop is in use. */
     private SpiderWallpaperView wallpaper;
+    private SpiderScreensaverView screensaver;
+    private boolean resumed;
+    private boolean screensaverShowing;
+    private boolean previewScreensaver;
+    private int swallowingWakeKeyCode = -1;
     private PopupWindow shownSheet;
     private boolean freshOnResume = true;
     /** The app row needs rebuilding on the next onResume: first start, or packages changed while stopped. */
@@ -114,6 +120,8 @@ public class SpiderHomeActivity extends android.app.Activity {
             if (home != null) home.reload();
         }
     };
+
+    private final Runnable startIdleScreensaver = this::showScreensaver;
 
     private final Runnable everyMinute = new Runnable() {
         @Override
@@ -161,6 +169,15 @@ public class SpiderHomeActivity extends android.app.Activity {
         screen.addView(wallpaper, 0, new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         applyWallpaper();
+        screensaver = new SpiderScreensaverView(this);
+        screensaver.setVisibility(View.GONE);
+        screensaver.setAlpha(0f);
+        screensaver.setFocusable(false);
+        screensaver.setClickable(true);
+        screensaver.setOnClickListener(v -> hideScreensaver(false));
+        screen.addView(screensaver, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        consumePreviewExtra(getIntent());
 
         for (String a : new String[]{Intent.ACTION_PACKAGE_ADDED, Intent.ACTION_PACKAGE_REMOVED,
                 Intent.ACTION_PACKAGE_CHANGED}) {
@@ -220,6 +237,7 @@ public class SpiderHomeActivity extends android.app.Activity {
 
     @Override
     protected void onNewIntent(Intent incoming) {
+        consumePreviewExtra(incoming);
         super.onNewIntent(incoming);
         if (incoming == null || !incoming.hasCategory(Intent.CATEGORY_HOME)) return;
         final long at = android.os.SystemClock.uptimeMillis();
@@ -259,6 +277,7 @@ public class SpiderHomeActivity extends android.app.Activity {
         }
         prefs = fresh;
         if (home != null) home.update(fresh);
+        if (screensaver != null) screensaver.configure(fresh);
         applyWallpaper();
         appsDirty = false;
         return false;
@@ -294,6 +313,7 @@ public class SpiderHomeActivity extends android.app.Activity {
 
     @Override
     protected void onResume() {
+        resumed = true;
         super.onResume();
         if (settingsChanged()) return;
         if (home != null) {
@@ -305,10 +325,20 @@ public class SpiderHomeActivity extends android.app.Activity {
         paintNetworkPill();
         refreshSourcesPill();
         ui.postDelayed(everyMinute, TICK_MS);
+        if (previewScreensaver) {
+            previewScreensaver = false;
+            ui.post(this::showScreensaver);
+        } else {
+            resetIdleTimer();
+        }
     }
 
     @Override
     protected void onPause() {
+        resumed = false;
+        swallowingWakeKeyCode = -1;
+        ui.removeCallbacks(startIdleScreensaver);
+        hideScreensaver(true);
         super.onPause();
         ui.removeCallbacks(everyMinute);
         if (shownSheet != null) shownSheet.dismiss();
@@ -327,6 +357,7 @@ public class SpiderHomeActivity extends android.app.Activity {
     protected void onDestroy() {
         super.onDestroy();
         if (wallpaper != null) wallpaper.release();
+        if (screensaver != null) screensaver.release();
         final ConnectivityManager net = getSystemService(ConnectivityManager.class);
         final TvInputManager sources = tvInputs();
         if (sources != null) sources.unregisterCallback(sourceWatcher);
@@ -334,6 +365,60 @@ public class SpiderHomeActivity extends android.app.Activity {
             net.unregisterNetworkCallback(defaultNetWatcher);
             net.unregisterNetworkCallback(vpnWatcher);
         }
+    }
+
+@Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        resetIdleTimer();
+    }
+
+    private void consumePreviewExtra(Intent intent) {
+        if (intent != null && intent.getBooleanExtra(EXTRA_PREVIEW_SCREENSAVER, false)) {
+            intent.removeExtra(EXTRA_PREVIEW_SCREENSAVER);
+            previewScreensaver = true;
+        }
+    }
+
+    private void resetIdleTimer() {
+        ui.removeCallbacks(startIdleScreensaver);
+        if (resumed && !screensaverShowing && prefs != null && prefs.screensaverEnabled
+                && (shownSheet == null || !shownSheet.isShowing())) {
+            ui.postDelayed(startIdleScreensaver, prefs.screensaverDelayMs);
+        }
+    }
+
+    private void showScreensaver() {
+        if (screensaverShowing || screensaver == null || !resumed) return;
+        ui.removeCallbacks(startIdleScreensaver);
+        if (shownSheet != null) shownSheet.dismiss();
+        screensaverShowing = true;
+        if (wallpaper != null) wallpaper.pause();
+        screensaver.setVisibility(View.VISIBLE);
+        screensaver.start(prefs);
+        screensaver.animate().cancel();
+        if (prefs != null && prefs.motionOn && !prefs.motionGentle) {
+            screensaver.setAlpha(0f);
+            screensaver.animate().alpha(1f).setDuration(350L).start();
+        } else {
+            screensaver.setAlpha(1f);
+        }
+    }
+
+    private void hideScreensaver(boolean immediate) {
+        if (!screensaverShowing || screensaver == null) return;
+        screensaverShowing = false;
+        screensaver.stop();
+        screensaver.animate().cancel();
+        if (immediate || prefs == null || !prefs.motionOn || prefs.motionGentle) {
+            screensaver.setAlpha(0f);
+            screensaver.setVisibility(View.GONE);
+        } else {
+            screensaver.animate().alpha(0f).setDuration(220L)
+                    .withEndAction(() -> { if (!screensaverShowing) screensaver.setVisibility(View.GONE); }).start();
+        }
+        if (!immediate && resumed && wallpaper != null) wallpaper.resume();
+        resetIdleTimer();
     }
 
     @Override
@@ -353,7 +438,27 @@ public class SpiderHomeActivity extends android.app.Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent key) {
+        final int action = key.getAction();
         final int code = key.getKeyCode();
+        if (swallowingWakeKeyCode != -1) {
+            if (action == KeyEvent.ACTION_DOWN && code != swallowingWakeKeyCode) {
+                swallowingWakeKeyCode = -1;
+            } else {
+                if (action == KeyEvent.ACTION_UP) swallowingWakeKeyCode = -1;
+                return true;
+            }
+        }
+        if (screensaverShowing) {
+            if (SpiderScreensaverRules.dismissesAndConsumesKey(code)) {
+                if (action == KeyEvent.ACTION_DOWN) {
+                    hideScreensaver(false);
+                    swallowingWakeKeyCode = code;
+                }
+                return true;
+            }
+            return super.dispatchKeyEvent(key);
+        }
+        if (action == KeyEvent.ACTION_DOWN) resetIdleTimer();
         final int scan = key.getScanCode();
         if (!opensRecents(code, scan)) return super.dispatchKeyEvent(key);
         if (key.getAction() != KeyEvent.ACTION_UP) return true;
@@ -685,8 +790,10 @@ public class SpiderHomeActivity extends android.app.Activity {
         w.setElevation(0f);
         w.setOnDismissListener(() -> {
             if (shownSheet == w) shownSheet = null;
+            resetIdleTimer();
         });
         shownSheet = w;
+        resetIdleTimer();
         return w;
     }
 

@@ -18,6 +18,11 @@ final class SpiderUserSettings {
     static final String CLOCK_FORMAT = "clock_format";
     static final String ANIMATIONS = "animations";
     static final String REDUCED_MOTION = "reduced_motion";
+    static final String SCREENSAVER_ENABLED = "screensaver_enabled";
+    static final String SCREENSAVER_DELAY_MS = "screensaver_delay_ms";
+    static final String SCREENSAVER_MODE = "screensaver_mode";
+    static final String SCREENSAVER_CLOCK_SIZE = "screensaver_clock_size";
+    static final String SCREENSAVER_SHOW_DATE = "screensaver_show_date";
     /** Comma-separated package lists written by Manage apps. */
     static final String HIDDEN_APPS = "hidden_apps";
     static final String APP_ORDER = "app_order";
@@ -43,6 +48,18 @@ final class SpiderUserSettings {
         return store.contains(key);
     }
 
+    long screensaverDelayMs() {
+        return SpiderScreensaverRules.normalizeDelayMs(store.getLong(SCREENSAVER_DELAY_MS, SpiderScreensaverRules.DEFAULT_DELAY_MS));
+    }
+
+    int screensaverMode() {
+        return SpiderScreensaverRules.normalizeMode(store.getInt(SCREENSAVER_MODE, SpiderScreensaverRules.MODE_NIGHT));
+    }
+
+    int screensaverClockSize() {
+        return SpiderScreensaverRules.normalizeClockSize(store.getInt(SCREENSAVER_CLOCK_SIZE, SpiderScreensaverRules.SIZE_NORMAL));
+    }
+
     int clockFormat() {
         int v = store.getInt(CLOCK_FORMAT, CLOCK_SYSTEM);
         return v >= CLOCK_SYSTEM && v <= CLOCK_24H ? v : CLOCK_SYSTEM;
@@ -60,6 +77,10 @@ final class SpiderUserSettings {
         store.edit().putBoolean(key, on).putInt(REVISION, revision() + 1).apply();
     }
 
+    void putLong(String key, long value) {
+        store.edit().putLong(key, value).putInt(REVISION, revision() + 1).apply();
+    }
+
     void putInt(String key, int value) {
         store.edit().putInt(key, value).putInt(REVISION, revision() + 1).apply();
     }
@@ -75,6 +96,9 @@ final class SpiderUserSettings {
             if (store.contains(key)) out.settings.put(key, store.getBoolean(key, true));
         }
         if (store.contains(CLOCK_FORMAT)) out.settings.put(CLOCK_FORMAT, clockFormat());
+        if (store.contains(SCREENSAVER_DELAY_MS)) out.settings.put(SCREENSAVER_DELAY_MS, screensaverDelayMs());
+        if (store.contains(SCREENSAVER_MODE)) out.settings.put(SCREENSAVER_MODE, screensaverMode());
+        if (store.contains(SCREENSAVER_CLOCK_SIZE)) out.settings.put(SCREENSAVER_CLOCK_SIZE, screensaverClockSize());
         out.hidden = SpiderAppOrder.split(text(HIDDEN_APPS));
         out.order = SpiderAppOrder.split(text(APP_ORDER));
         out.wallpaper = SpiderBackup.wallpaperKind(text(WALLPAPER));
@@ -90,6 +114,7 @@ final class SpiderUserSettings {
         for (Map.Entry<String, Object> e : layout.settings.entrySet()) {
             if (e.getValue() instanceof Boolean) edit.putBoolean(e.getKey(), (Boolean) e.getValue());
             else if (e.getValue() instanceof Integer) edit.putInt(e.getKey(), (Integer) e.getValue());
+            else if (e.getValue() instanceof Long) edit.putLong(e.getKey(), (Long) e.getValue());
         }
         edit.putString(HIDDEN_APPS, SpiderAppOrder.join(layout.hidden));
         edit.putString(APP_ORDER, SpiderAppOrder.join(layout.order));
