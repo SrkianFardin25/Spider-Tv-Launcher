@@ -27,6 +27,11 @@ public class SpiderBackupTest {
         l.settings.put(SpiderUserSettings.SHOW_CLOCK, false);
         l.settings.put(SpiderUserSettings.REDUCED_MOTION, true);
         l.settings.put(SpiderUserSettings.CLOCK_FORMAT, SpiderUserSettings.CLOCK_24H);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_ENABLED, true);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_DELAY_MS, 300_000L);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_MODE, SpiderScreensaverRules.MODE_WALLPAPER);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE, SpiderScreensaverRules.SIZE_LARGE);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_SHOW_DATE, false);
         l.hidden = list("com.example.hidden");
         l.order = list("com.netflix.ninja", "org.videolan.vlc");
         l.wallpaper = SpiderBackup.WALLPAPER_PHOTO;
@@ -72,6 +77,9 @@ public class SpiderBackupTest {
         l.settings.put("something_else", true);
         l.settings.put(SpiderUserSettings.SHOW_DATE, "yes");
         l.settings.put(SpiderUserSettings.CLOCK_FORMAT, 7);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_DELAY_MS, 12_345L);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_MODE, 9);
+        l.settings.put(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE, -1);
         final JSONObject settings = new JSONObject(SpiderBackup.serialize(l, "x", 1, null)).getJSONObject("settings");
         assertEquals(0, settings.length());
     }

@@ -73,6 +73,35 @@ public class SpiderLauncherSettingsActivity extends android.app.Activity {
             Toast.makeText(this, R.string.spider_prefs_wallpaper_reset_done, Toast.LENGTH_SHORT).show();
         });
 
+        SpiderSettingsRows.section(rows, R.string.spider_prefs_section_screensaver);
+        toggle(R.string.spider_prefs_screensaver, SpiderUserSettings.SCREENSAVER_ENABLED, now.screensaverEnabled);
+        SpiderSettingsRows.row(rows, null, getString(R.string.spider_prefs_screensaver_delay),
+                screensaverDelayLabel(now.screensaverDelayMs), false, row -> {
+                    final long next = SpiderScreensaverRules.nextDelayMs(store.screensaverDelayMs());
+                    store.putLong(SpiderUserSettings.SCREENSAVER_DELAY_MS, next);
+                    SpiderSettingsRows.status(row, screensaverDelayLabel(next), false);
+                });
+        final int[] modes = {R.string.spider_prefs_screensaver_mode_night,
+                R.string.spider_prefs_screensaver_mode_wallpaper, R.string.spider_prefs_screensaver_mode_flip};
+        SpiderSettingsRows.row(rows, null, getString(R.string.spider_prefs_screensaver_mode),
+                getString(modes[now.screensaverMode]), false, row -> {
+                    final int next = SpiderScreensaverRules.nextMode(store.screensaverMode());
+                    store.putInt(SpiderUserSettings.SCREENSAVER_MODE, next);
+                    SpiderSettingsRows.status(row, getString(modes[next]), false);
+                });
+        final int[] sizes = {R.string.spider_prefs_screensaver_size_normal,
+                R.string.spider_prefs_screensaver_size_large};
+        SpiderSettingsRows.row(rows, null, getString(R.string.spider_prefs_screensaver_size),
+                getString(sizes[now.screensaverClockSize]), false, row -> {
+                    final int next = SpiderScreensaverRules.nextClockSize(store.screensaverClockSize());
+                    store.putInt(SpiderUserSettings.SCREENSAVER_CLOCK_SIZE, next);
+                    SpiderSettingsRows.status(row, getString(sizes[next]), false);
+                });
+        toggle(R.string.spider_prefs_screensaver_date, SpiderUserSettings.SCREENSAVER_SHOW_DATE,
+                now.screensaverShowDate);
+        SpiderSettingsRows.row(rows, null, getString(R.string.spider_prefs_screensaver_preview),
+                getString(R.string.spider_prefs_screensaver_preview_note), false, row -> previewScreensaver());
+
         SpiderSettingsRows.section(rows, R.string.spider_prefs_section_apps);
         link(R.string.spider_prefs_manage_apps, new Intent(this, SpiderAppsActivity.class));
 
@@ -93,6 +122,22 @@ public class SpiderLauncherSettingsActivity extends android.app.Activity {
     }
 
     /** Opens the system file picker for a photo or video; says so when the TV has none. */
+    private String screensaverDelayLabel(long delayMs) {
+        if (delayMs == 30_000L) return getString(R.string.spider_prefs_screensaver_delay_30s);
+        if (delayMs == 60_000L) return getString(R.string.spider_prefs_screensaver_delay_1m);
+        if (delayMs == 300_000L) return getString(R.string.spider_prefs_screensaver_delay_5m);
+        if (delayMs == 600_000L) return getString(R.string.spider_prefs_screensaver_delay_10m);
+        return getString(R.string.spider_prefs_screensaver_delay_2m);
+    }
+
+    private void previewScreensaver() {
+        final Intent preview = new Intent(this, SpiderHomeActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(SpiderHomeActivity.EXTRA_PREVIEW_SCREENSAVER, true);
+        startActivity(preview);
+        finish();
+    }
+
     private void chooseWallpaper() {
         if (importing) return;
         final Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
